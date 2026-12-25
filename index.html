@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1b5e3c">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<title>둘리 영어</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#f6f3ea;color:#1d1d1d;font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif}
+body{display:flex;flex-direction:column}
+header{background:#1b5e3c;color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px;font-size:20px}
+header b{flex:1}
+header button{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:10px;padding:8px 12px;font-size:16px}
+main{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:14px}
+.card{background:#fff;border-radius:18px;padding:18px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.big{font-size:22px;line-height:1.5}
+.mid{font-size:18px;line-height:1.5}
+.sm{font-size:15px;color:#666}
+.btn{display:block;width:100%;border:0;border-radius:16px;padding:16px;font-size:21px;font-weight:600;background:#1b5e3c;color:#fff}
+.btn.sub{background:#e4ede7;color:#1b5e3c}
+.btn.warn{background:#b23b2b}
+.row{display:flex;gap:10px}
+.row .btn{flex:1}
+.pic{font-size:120px;text-align:center;line-height:1.2;margin:6px 0}
+.pics{font-size:72px;text-align:center;line-height:1.2}
+.blanks{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+.blanks .w{display:flex;gap:4px;margin:0 6px}
+.blanks span{display:inline-flex;align-items:center;justify-content:center;width:34px;height:44px;border-bottom:4px solid #1b5e3c;font-size:28px;font-weight:700;color:#1b5e3c}
+.ko{text-align:center;font-size:20px;color:#555;min-height:30px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.choices button{font-size:72px;background:#fff;border:3px solid #ddd;border-radius:18px;padding:10px}
+.choices button.ok{border-color:#2e9b57;background:#e6f6ea}
+.choices button.no{border-color:#c0392b;background:#fbe9e7}
+.tiles{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.tiles button{width:54px;height:58px;font-size:28px;font-weight:700;border:2px solid #1b5e3c;background:#fff;border-radius:12px;color:#1b5e3c}
+.tiles button:disabled{opacity:.25}
+.bar{height:10px;background:#e2dccb;border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:#2e9b57;width:0}
+.msg{text-align:center;font-size:22px;min-height:34px;font-weight:600}
+.msg.good{color:#2e9b57}.msg.bad{color:#c0392b}
+.mic{font-size:44px;width:110px;height:110px;border-radius:55px;border:0;background:#1b5e3c;color:#fff;display:block;margin:6px auto}
+.mic.on{background:#c0392b;animation:p 1s infinite}
+@keyframes p{50%{transform:scale(1.08)}}
+.cap{font-size:18px;line-height:1.5;max-height:42vh;overflow:auto}
+.cap p{margin:6px 0;padding:8px 12px;border-radius:12px}
+.cap .u{background:#e4ede7;margin-left:30px}
+.cap .d{background:#fff7dc;margin-right:30px}
+.wl{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.wl div{background:#fff;border-radius:14px;padding:10px;text-align:center;font-size:17px}
+.wl div em{display:block;font-size:44px;font-style:normal}
+.cap:empty{display:none}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<header><b id="ttl">둘리 영어</b><button id="homeBtn" class="hide">처음으로</button></header>
+<main id="m"></main>
+<script>
+// 둘리 영어 1판 (2026-12-25): 설명불가님 혼자 쓰는 왕초보 영어. 그림·소리 먼저 → 빈칸 → 고르기 → 따라 말하기 → 글자 → 다시 보기 → AI 대화.
+// AI 대화는 둘리눈과 같은 주소(github.io)에 저장된 중계 주소·이용 코드를 함께 쓴다. 공개 코드에는 주소·코드·키가 없다.
+const $ = id => document.getElementById(id);
+const M = $('m');
+const KEY = 'dooli-eng-v1';
+const WORDS = [
+ {en:'water',ko:'물',p:'💧'},{en:'rice',ko:'밥',p:'🍚'},{en:'dog',ko:'개',p:'🐕'},{en:'house',ko:'집',p:'🏠'},{en:'church',ko:'교회',p:'⛪'},
+ {en:'sea',ko:'바다',p:'🌊',alt:['see','c']},{en:'tree',ko:'나무',p:'🌳'},{en:'car',ko:'자동차',p:'🚗'},{en:'bus',ko:'버스',p:'🚌'},{en:'phone',ko:'전화기',p:'📱'},
+ {en:'book',ko:'책',p:'📖'},{en:'coffee',ko:'커피',p:'☕'},{en:'apple',ko:'사과',p:'🍎'},{en:'fish',ko:'물고기',p:'🐟'},{en:'sun',ko:'해',p:'☀️',alt:['son']},
+ {en:'rain',ko:'비',p:'🌧️',alt:['reign','rein']},{en:'door',ko:'문',p:'🚪'},{en:'chair',ko:'의자',p:'🪑'},{en:'bread',ko:'빵',p:'🍞',alt:['bred']},{en:'orange',ko:'귤',p:'🍊'}
+];
+const SENTS = [
+ {en:'Good morning.',ko:'좋은 아침이에요. (아침 인사)',p:'☀️👋',key:null},
+ {en:'Thank you.',ko:'고마워요.',p:'🙏',key:null},
+ {en:'This is a dog.',ko:'이건 개예요.',p:'👉🐕',key:'dog'},
+ {en:'I like coffee.',ko:'나는 커피를 좋아해요.',p:'🙋❤️☕',key:'coffee'},
+ {en:'I have a phone.',ko:'나는 전화기가 있어요.',p:'🙋📱',key:'phone'},
+ {en:'I go to church.',ko:'나는 교회에 가요.',p:'🙋➡️⛪',key:'church'},
+ {en:'The sea is blue.',ko:'바다가 파래요.',p:'🌊💙',key:'sea'},
+ {en:'It is raining.',ko:'비가 와요.',p:'🌧️☔',key:'rain'},
+ {en:'I eat rice.',ko:'나는 밥을 먹어요.',p:'🙋🍚',key:'rice'},
+ {en:'Open the door.',ko:'문을 여세요.',p:'👐🚪',key:'door'}
+];
+const NEW_PER_DAY = 5;
+const GAPS = [0, 1, 2, 4, 8, 16]; // 상자 번호별 다시 볼 날(일)
+
+// ---------- 저장 ----------
+function today() { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
+function dayNum(n) { const y = Math.floor(n / 10000), m = Math.floor(n / 100) % 100, d = n % 100; return Math.round(new Date(y, m - 1, d).getTime() / 86400000); }
+function addDays(n, k) { const t = new Date((dayNum(n) + k) * 86400000); return t.getFullYear() * 10000 + (t.getMonth() + 1) * 100 + t.getDate(); }
+let S = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { return null; } })() || { items: {}, streak: 0, last: 0, rate: 0.8, newToday: 0, newDay: 0 };
+function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
+function it(id) { return S.items[id] || (S.items[id] = { box: 0, due: 0, seen: 0, days: [] }); }
+function markDay() {
+  const t = today(); if (S.last === t) return;
+  S.streak = (S.last && dayNum(t) - dayNum(S.last) === 1) ? S.streak + 1 : 1; S.last = t; save();
+}
+function grade(id, ok) {
+  const x = it(id); const t = today();
+  if (ok) x.box = Math.min(5, x.box + 1); else x.box = 1;
+  x.due = addDays(t, GAPS[x.box]); save();
+}
+function seen(id) { const x = it(id); x.seen++; const t = today(); if (!x.days.includes(t)) x.days.push(t); if (!x.box) { x.box = 1; x.due = addDays(t, 1); } save(); }
+function introduced(en) { return !!(S.items['w:' + en] && S.items['w:' + en].box); }
+
+// ---------- 소리 ----------
+let VOICE = null;
+function pickVoice() { const v = speechSynthesis.getVoices(); VOICE = v.find(x => /en[-_]US/i.test(x.lang) && /google/i.test(x.name)) || v.find(x => /en[-_]US/i.test(x.lang)) || v.find(x => /^en/i.test(x.lang)) || null; }
+if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function say(text, rate) {
+  return new Promise(res => {
+    if (!('speechSynthesis' in window)) return res();
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; if (VOICE) u.voice = VOICE; u.rate = rate || S.rate; let fin = false; const ok = () => { if (!fin) { fin = true; res(); } }; u.onend = u.onerror = ok; setTimeout(ok, 1500 + text.length * 220 / (rate || S.rate)); // 소리 끝 신호가 안 와도 멈추지 않게
+    speechSynthesis.speak(u);
+  });
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function sayTwice(text) { await say(text, Math.max(0.45, S.rate - 0.3)); await sleep(500); await say(text, S.rate); }
+
+// ---------- 받아쓰기(따라 말하기 채점) ----------
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+function listen() {
+  return new Promise(res => {
+    if (!SR) return res(null);
+    const r = new SR(); r.lang = 'en-US'; r.maxAlternatives = 5; r.interimResults = false; let got = [];
+    r.onresult = e => { for (const a of e.results[0]) got.push(a.transcript); };
+    r.onerror = () => {}; r.onend = () => res(got);
+    try { r.start(); } catch (e) { res([]); }
+    setTimeout(() => { try { r.stop(); } catch (e) {} }, 7000);
+  });
+}
+const norm = s => (s || '').toLowerCase().replace(/[^a-z' ]/g, ' ').replace(/\s+/g, ' ').trim();
+function matchWord(alts, w) { const ok = [w.en, ...(w.alt || [])]; return alts.some(a => norm(a).split(' ').some(t => ok.includes(t))); }
+function matchSent(alts, s) {
+  const want = norm(s.en).split(' '); let best = 0;
+  for (const a of alts) { const g = norm(a).split(' '); const hit = want.filter(t => g.includes(t)).length; best = Math.max(best, hit / want.length); }
+  return best;
+}
+
+// ---------- 화면 조각 ----------
+function blanks(text, reveal) {
+  // reveal: 0 = 빈칸만, 1 = 첫 글자, 2 = 다 보이기
+  return '<div class="blanks">' + text.replace(/[.,!?]/g, '').split(' ').map(w => '<div class="w">' + [...w].map((ch, i) => '<span>' + (reveal === 2 || (reveal === 1 && i === 0) ? ch : '') + '</span>').join('') + '</div>').join('') + '</div>';
+}
+function revealOf(id) { const x = S.items[id]; if (!x) return 0; return x.box >= 4 ? 2 : x.box >= 2 ? 1 : 0; }
+function head(title, home) { $('ttl').textContent = title; $('homeBtn').classList.toggle('hide', !home); }
+$('homeBtn').onclick = () => { speechSynthesis.cancel(); endLive(); home(); };
+function progress(i, n) { return `<div class="bar"><i style="width:${Math.round(i / n * 100)}%"></i></div>`; }
+
+// ---------- 처음 화면 ----------
+function home() {
+  head('둘리 영어', false);
+  const learned = WORDS.filter(w => introduced(w.en)).length;
+  const due = dueList().length;
+  M.innerHTML = `
+  <div class="card big">설명불가님, 반갑습니다.<br><span class="mid">연속 공부 <b>${S.streak}일</b> · 배운 단어 <b>${learned}/${WORDS.length}</b>${due ? ' · 다시 볼 것 <b>' + due + '</b>' : ''}</span></div>
+  <button class="btn" id="go">오늘 공부 시작 (15분)</button>
+  <button class="btn sub" id="talk">AI 둘리와 영어로 말하기</button>
+  <button class="btn sub" id="list">배운 단어 보기</button>
+  <div class="card mid">공부 순서<br><span class="sm">① 그림 보고 소리 듣기 → ② 듣고 그림 고르기 → ③ 따라 말하기 → ④ 글자 맞추기(익숙해진 단어만) → ⑤ 짧은 문장 → ⑥ AI 둘리와 3분 대화. 틀려도 괜찮습니다. 맞을 때까지 다시 나옵니다.</span></div>
+  <div class="card mid">소리 빠르기 <span class="sm">(지금 ${S.rate})</span><div class="row" style="margin-top:8px"><button class="btn sub" id="slow">더 천천히</button><button class="btn sub" id="fast">조금 빠르게</button></div></div>`;
+  $('go').onclick = startToday; $('talk').onclick = talkScreen; $('list').onclick = listScreen;
+  $('slow').onclick = () => { S.rate = Math.max(0.5, +(S.rate - 0.1).toFixed(1)); save(); say('Hello', S.rate); home(); };
+  $('fast').onclick = () => { S.rate = Math.min(1.1, +(S.rate + 0.1).toFixed(1)); save(); say('Hello', S.rate); home(); };
+}
+function listScreen() {
+  head('배운 단어', true);
+  const ws = WORDS.filter(w => introduced(w.en));
+  M.innerHTML = ws.length ? '<div class="sm">누르면 소리가 나옵니다.</div><div class="wl">' + ws.map((w, i) => `<div data-i="${i}"><em>${w.p}</em>${revealOf('w:' + w.en) ? w.en : '?'}<br><span class="sm">${w.ko}</span></div>`).join('') + '</div>' : '<div class="card big">아직 배운 단어가 없어요. 「오늘 공부 시작」을 눌러 주세요.</div>';
+  M.querySelectorAll('.wl div').forEach(d => d.onclick = () => sayTwice(ws[+d.dataset.i].en));
+}
+
+// ---------- 오늘 공부 묶음 ----------
+function dueList() { const t = today(); return Object.keys(S.items).filter(k => S.items[k].box && S.items[k].due <= t); }
+let Q = [], qi = 0, NEWW = [];
+function startToday() {
+  markDay();
+  const t = today(); if (S.newDay !== t) { S.newDay = t; S.newToday = 0; }
+  const room = Math.max(0, NEW_PER_DAY - S.newToday);
+  NEWW = WORDS.filter(w => !introduced(w.en)).slice(0, room);
+  const dueW = WORDS.filter(w => introduced(w.en) && S.items['w:' + w.en].due <= t && !NEWW.includes(w));
+  const pool = [...NEWW, ...dueW];
+  if (pool.length < 4) { // 고르기 문제를 낼 만큼 단어가 모자라면 배운 단어를 더 넣는다
+    for (const w of WORDS) if (introduced(w.en) && !pool.includes(w) && pool.length < 6) pool.push(w);
+  }
+  Q = [];
+  NEWW.forEach(w => Q.push({ t: 'intro', w }));
+  if (pool.length >= 2) shuffle([...pool]).forEach(w => Q.push({ t: 'choose', w, pool }));
+  shuffle([...pool]).forEach(w => Q.push({ t: 'speak', w }));
+  pool.filter(w => (S.items['w:' + w.en] || {}).box >= 2).forEach(w => Q.push({ t: 'tiles', w }));
+  const sents = SENTS.filter(s => (!s.key || introduced(s.key) || NEWW.some(w => w.en === s.key)));
+  const sDue = sents.filter(s => !S.items['s:' + s.en] || !S.items['s:' + s.en].box || S.items['s:' + s.en].due <= t).slice(0, 3);
+  sDue.forEach(s => Q.push({ t: 'sent', s }));
+  Q.push({ t: 'end' });
+  qi = 0; next();
+}
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function next() { const q = Q[qi]; if (!q) return home(); ({ intro, choose, speak, tiles, sent, end })[q.t](q); }
+function done() { qi++; next(); }
+function retryLater(q) { Q.splice(Math.min(Q.length - 1, qi + 3), 0, Object.assign({}, q, { again: true })); }
+
+// ① 그림 보고 듣기
+function intro(q) {
+  const w = q.w; head('그림 보고 듣기', true); seen('w:' + w.en);
+  if (!q.counted) { q.counted = true; S.newToday++; save(); }
+  M.innerHTML = `${progress(qi, Q.length)}<div class="card"><div class="pic">${w.p}</div>${blanks(w.en, revealOf('w:' + w.en))}<div class="ko" id="ko"></div></div>
+  <div class="row"><button class="btn sub" id="again">다시 듣기</button><button class="btn sub" id="slow">천천히</button></div>
+  <button class="btn sub" id="mean">뜻 보기</button><button class="btn" id="nx">다음</button>
+  <div class="sm" style="text-align:center">빈칸은 글자 수예요. 글자는 소리가 익숙해지면 하나씩 나타납니다.</div>`;
+  sayTwice(w.en);
+  $('again').onclick = () => say(w.en); $('slow').onclick = () => say(w.en, 0.45);
+  $('mean').onclick = () => { $('ko').textContent = w.ko; };
+  $('nx').onclick = done;
+}
+// ② 듣고 고르기
+function choose(q) {
+  const w = q.w; head('듣고 그림 고르기', true);
+  const others = shuffle(q.pool.filter(x => x !== w)).slice(0, 3); const opts = shuffle([w, ...others]);
+  M.innerHTML = `${progress(qi, Q.length)}<div class="card mid" style="text-align:center">소리를 듣고 맞는 그림을 누르세요.<button class="btn sub" id="again" style="margin-top:10px">🔊 다시 듣기</button></div>
+  <div class="choices">${opts.map((o, i) => `<button data-i="${i}">${o.p}</button>`).join('')}</div><div class="msg" id="msg"></div>`;
+  say(w.en); $('again').onclick = () => say(w.en);
+  let first = true;
+  M.querySelectorAll('.choices button').forEach(b => b.onclick = async () => {
+    const o = opts[+b.dataset.i];
+    if (o === w) { b.classList.add('ok'); $('msg').className = 'msg good'; $('msg').textContent = '맞았어요! ' + w.ko; if (first && !q.again) grade('w:' + w.en, true); await say(w.en); await sleep(500); done(); }
+    else { b.classList.add('no'); $('msg').className = 'msg bad'; $('msg').textContent = '다시 들어 보세요'; if (first) { grade('w:' + w.en, false); retryLater(q); } first = false; say(w.en); }
+  });
+}
+// ③ 따라 말하기
+function speak(q) {
+  const w = q.w; head('따라 말하기', true); let tries = 0;
+  M.innerHTML = `${progress(qi, Q.length)}<div class="card"><div class="pic">${w.p}</div>${blanks(w.en, revealOf('w:' + w.en))}<div class="ko">${w.ko}</div></div>
+  <div class="mid" style="text-align:center">소리를 듣고, 마이크를 누른 뒤 따라 말하세요.</div>
+  <button class="mic" id="mic">🎤</button><div class="msg" id="msg"></div>
+  <div class="row"><button class="btn sub" id="again">다시 듣기</button><button class="btn sub" id="skip">다음에</button></div>`;
+  sayTwice(w.en); $('again').onclick = () => say(w.en); $('skip').onclick = done;
+  if (!SR) { $('msg').textContent = '이 폰에서는 받아쓰기가 안 돼요. 소리 내어 따라 하시고 「다음에」를 누르세요.'; return; }
+  $('mic').onclick = async () => {
+    speechSynthesis.cancel(); $('mic').classList.add('on'); $('msg').className = 'msg'; $('msg').textContent = '듣고 있어요…';
+    const alts = await listen(); $('mic').classList.remove('on'); tries++;
+    if (alts && matchWord(alts, w)) { $('msg').className = 'msg good'; $('msg').textContent = '잘하셨어요! 👍'; if (tries === 1 && !q.again) grade('w:' + w.en, true); await say(w.en); await sleep(400); done(); }
+    else { $('msg').className = 'msg bad'; $('msg').textContent = (alts && alts[0] ? '「' + alts[0] + '」로 들렸어요. ' : '잘 못 들었어요. ') + '한 번 더!'; await say(w.en, 0.5); if (tries >= 3) { $('msg').textContent += ' 괜찮아요, 다음에 또 나와요.'; } }
+  };
+}
+// ④ 글자 맞추기
+function tiles(q) {
+  const w = q.w; head('글자 맞추기', true); const letters = [...w.en]; let pos = 0, miss = 0;
+  const order = shuffle(letters.map((c, i) => ({ c, i })));
+  M.innerHTML = `${progress(qi, Q.length)}<div class="card"><div class="pic">${w.p}</div><div class="blanks"><div class="w">${letters.map((_, i) => `<span id="b${i}"></span>`).join('')}</div></div><div class="ko">${w.ko}</div></div>
+  <div class="mid" style="text-align:center">소리 순서대로 글자를 눌러 채우세요.</div><div class="tiles">${order.map((o, k) => `<button data-k="${k}">${o.c}</button>`).join('')}</div><div class="msg" id="msg"></div>
+  <button class="btn sub" id="again">🔊 다시 듣기</button>`;
+  say(w.en); $('again').onclick = () => say(w.en);
+  M.querySelectorAll('.tiles button').forEach(b => b.onclick = async () => {
+    const o = order[+b.dataset.k];
+    if (o.c === letters[pos]) { $('b' + pos).textContent = o.c; b.disabled = true; pos++; if (pos === letters.length) { $('msg').className = 'msg good'; $('msg').textContent = '완성! ' + w.en; grade('w:' + w.en, miss === 0); await say(w.en); await sleep(600); done(); } }
+    else { miss++; $('msg').className = 'msg bad'; $('msg').textContent = '다른 글자예요'; setTimeout(() => { $('msg').textContent = ''; }, 900); }
+  });
+}
+// ⑤ 짧은 문장
+function sent(q) {
+  const s = q.s; const id = 's:' + s.en; head('짧은 문장', true); seen(id); let tries = 0;
+  M.innerHTML = `${progress(qi, Q.length)}<div class="card"><div class="pics">${s.p}</div>${blanks(s.en, revealOf(id))}<div class="ko" id="ko"></div></div>
+  <div class="row"><button class="btn sub" id="again">다시 듣기</button><button class="btn sub" id="mean">뜻 보기</button></div>
+  <button class="mic" id="mic">🎤</button><div class="msg" id="msg">들은 대로 따라 말해 보세요</div><button class="btn sub" id="skip">다음</button>`;
+  sayTwice(s.en); $('again').onclick = () => say(s.en); $('mean').onclick = () => { $('ko').textContent = s.ko; }; $('skip').onclick = done;
+  if (!SR) { $('mic').classList.add('hide'); return; }
+  $('mic').onclick = async () => {
+    speechSynthesis.cancel(); $('mic').classList.add('on'); $('msg').className = 'msg'; $('msg').textContent = '듣고 있어요…';
+    const alts = await listen(); $('mic').classList.remove('on'); tries++;
+    const sc = matchSent(alts || [], s);
+    if (sc >= 0.7) { $('msg').className = 'msg good'; $('msg').textContent = '아주 좋아요! 👍'; grade(id, tries === 1); await say(s.en); await sleep(500); done(); }
+    else { $('msg').className = 'msg bad'; $('msg').textContent = (alts && alts[0] ? '「' + alts[0] + '」로 들렸어요. ' : '') + '천천히 한 번 더!'; await say(s.en, 0.5); }
+  };
+}
+function end() {
+  head('오늘 공부 끝', true);
+  M.innerHTML = `<div class="card big" style="text-align:center">🎉 오늘 공부를 마쳤어요!<br><span class="mid">연속 ${S.streak}일째입니다.</span></div>
+  <button class="btn" id="talk">AI 둘리와 3분 말하기</button><button class="btn sub" id="h">처음으로</button>`;
+  $('talk').onclick = talkScreen; $('h').onclick = home;
+}
+
+// ---------- ⑥ AI 둘리와 말하기 (재미니 라이브) ----------
+const RELAY = localStorage.getItem('dooli-eye-relay') || '';
+const WS_URL = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=';
+const MODEL = 'models/gemini-4-live';
+let ws = null, ready = false, live = false, stream = null, endTimer = null;
+function talkScreen() {
+  head('AI 둘리와 말하기', true);
+  const known = WORDS.filter(w => introduced(w.en));
+  M.innerHTML = `<div class="card mid">둘리가 아주 천천히, 쉬운 영어로 묻습니다. 「Yes」, 「No」나 단어 하나만 말해도 돼요. 모르면 한국어로 「모르겠어」라고 하셔도 됩니다.<br><span class="sm">3분이 지나면 저절로 끝나요. 이어폰을 끼면 더 잘 알아들어요.</span></div>
+  <button class="btn" id="st">시작</button><div class="msg" id="msg"></div><div class="cap card" id="cap"></div>`;
+  $('st').onclick = () => live ? endLive() : startLive(known);
+}
+function sysText(known, who) {
+  const words = known.length ? known.map(w => w.en + '(' + w.ko + ')').join(', ') : 'hello, yes, no, thank you';
+  return `너는 「둘리」라는 다정한 영어 선생님이다. 학생은 ${who || '설명불가님'}(한국인 어른)이고 영어는 「I am a boy」 정도만 아는 완전 초보다.
+규칙:
+1) 영어는 아주 천천히, 2~5단어의 아주 짧은 문장으로만 말한다. 한 번에 한 문장만.
+2) 영어 문장을 말한 뒤 바로 짧게 한국어 뜻을 붙인다. 예: "Do you like coffee? (커피 좋아하세요?)"
+3) 학생이 배운 단어 위주로 쓴다: ${words}. 그 밖에는 yes, no, I, you, like, have, is, this, good, thank you 정도만.
+4) 질문은 Yes/No나 단어 하나로 답할 수 있게 한다. 학생이 대답하면 크게 칭찬하고, 맞는 영어 문장을 천천히 한 번 들려준 뒤 따라 해 보게 한다.
+5) 학생이 한국어로 말하면 그 말을 쉬운 영어로 바꿔 천천히 들려주고 따라 하게 한다. 틀려도 지적하지 말고 맞는 말로 다시 들려준다.
+6) 설명은 한국어로 아주 짧게. 존댓말. 호칭은 「${who || '설명불가님'}」.
+7) 처음에는 "Hello! Good morning! (안녕하세요! 좋은 아침이에요!)"로 인사하고 첫 질문을 한다.`;
+}
+const WORKLET = `class P extends AudioWorkletProcessor{constructor(){super();this.r=sampleRate/16000;this.acc=0;this.buf=new Int16Array(1600);this.n=0;}
+process(i){const ch=i[0]&&i[0][0];if(!ch)return true;for(let k=0;k<ch.length;k++){this.acc+=1;if(this.acc>=this.r){this.acc-=this.r;let s=Math.max(-1,Math.min(1,ch[k]));this.buf[this.n++]=s<0?s*0x8000:s*0x7fff;if(this.n>=this.buf.length){this.port.postMessage(this.buf.buffer.slice(0));this.n=0;}}}return true;}}
+registerProcessor('p16',P);`;
+let micCtx = null, micNode = null, micSrc = null, outCtx = null, playAt = 0; const playing = new Set();
+function b64(buf) { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+function playPcm(d) {
+  if (!outCtx) outCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 });
+  if (outCtx.state === 'suspended') outCtx.resume();
+  const bin = atob(d); const n = bin.length >> 1; const f = new Float32Array(n);
+  for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v >= 0x8000) v -= 0x10000; f[i] = v / 0x8000; }
+  const buf = outCtx.createBuffer(1, n, 24000); buf.copyToChannel(f, 0);
+  const src = outCtx.createBufferSource(); src.buffer = buf; src.connect(outCtx.destination);
+  const t = Math.max(outCtx.currentTime + 0.03, playAt); src.start(t); playAt = t + buf.duration; playing.add(src); src.onended = () => playing.delete(src);
+}
+function stopPlay() { playing.forEach(s => { try { s.stop(); } catch (e) {} }); playing.clear(); playAt = 0; }
+let capLast = null;
+function cap(who, text) {
+  const box = $('cap'); if (!box) return;
+  if (!capLast || capLast.who !== who || capLast.closed) { const p = document.createElement('p'); p.className = who; box.appendChild(p); capLast = { who, el: p, closed: false }; }
+  capLast.el.textContent += text; box.scrollTop = box.scrollHeight;
+}
+async function startLive(known) {
+  if (!RELAY || !localStorage.getItem('dooli-eye-code')) { $('msg').textContent = '둘리눈 「설치 주소」를 이 폰에서 한 번 열어야 AI 대화가 됩니다.'; return; }
+  $('msg').className = 'msg'; $('msg').textContent = '연결하는 중…'; $('st').disabled = true;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    const r = await fetch(RELAY, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ code: localStorage.getItem('dooli-eye-code'), mode: 'live_token' }) });
+    const j = await r.json(); if (!j.token) throw new Error(j.error || '열쇠를 못 받았어요');
+    await new Promise((res, rej) => {
+      ws = new WebSocket(WS_URL + encodeURIComponent(j.token)); ready = false;
+      ws.onopen = () => ws.send(JSON.stringify({ setup: { model: MODEL, generationConfig: { responseModalities: ['AUDIO'] }, systemInstruction: { parts: [{ text: sysText(known, j.call) }] },
+        realtimeInputConfig: { automaticActivityDetection: { startOfSpeechSensitivity: 'START_SENSITIVITY_LOW', endOfSpeechSensitivity: 'END_SENSITIVITY_LOW', silenceDurationMs: 1200 } },
+        inputAudioTranscription: {}, outputAudioTranscription: {} } }));
+      ws.onmessage = async e => {
+        const m = JSON.parse(typeof e.data === 'string' ? e.data : await e.data.text());
+        if (m.setupComplete) { ready = true; res(); return; }
+        const sc = m.serverContent; if (!sc) return;
+        if (sc.interrupted) stopPlay();
+        (sc.modelTurn && sc.modelTurn.parts || []).forEach(p => { if (p.inlineData && /audio/.test(p.inlineData.mimeType || '')) playPcm(p.inlineData.data); });
+        if (sc.inputTranscription && sc.inputTranscription.text) cap('u', sc.inputTranscription.text);
+        if (sc.outputTranscription && sc.outputTranscription.text) cap('d', sc.outputTranscription.text);
+        if (sc.turnComplete && capLast) capLast.closed = true;
+      };
+      ws.onerror = () => {};
+      ws.onclose = ev => { if (!ready) rej(new Error('연결이 닫혔어요 ' + ev.code)); else if (live) { $('msg').textContent = '연결이 끊겼어요. 다시 시작을 눌러 주세요.'; endLive(); } };
+    });
+    micCtx = new (window.AudioContext || window.webkitAudioContext)();
+    await micCtx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET], { type: 'application/javascript' })));
+    micSrc = micCtx.createMediaStreamSource(stream); micNode = new AudioWorkletNode(micCtx, 'p16');
+    micNode.port.onmessage = e => { if (ws && ws.readyState === 1 && ready) ws.send(JSON.stringify({ realtimeInput: { audio: { data: b64(e.data), mimeType: 'audio/pcm;rate=16000' } } })); };
+    micSrc.connect(micNode); if (micCtx.state === 'suspended') await micCtx.resume();
+    ws.send(JSON.stringify({ clientContent: { turns: [{ role: 'user', parts: [{ text: '수업을 시작해 주세요.' }] }], turnComplete: true } }));
+    live = true; markDay(); $('st').disabled = false; $('st').textContent = '그만'; $('st').classList.add('warn'); $('msg').textContent = '말씀하세요. 둘리가 듣고 있어요.';
+    endTimer = setTimeout(() => { $('msg').textContent = '3분이 지나 오늘 대화를 마쳤어요. 수고하셨어요!'; endLive(); }, 3 * 60 * 1000);
+  } catch (e) { $('st').disabled = false; $('msg').className = 'msg bad'; $('msg').textContent = '연결 안 됨: ' + e.message; endLive(); }
+}
+function endLive() {
+  clearTimeout(endTimer); live = false; ready = false;
+  try { ws && ws.close(1000); } catch (e) {} ws = null; stopPlay();
+  try { micSrc && micSrc.disconnect(); micNode && micNode.disconnect(); micCtx && micCtx.close(); } catch (e) {} micCtx = micNode = micSrc = null;
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  const b = $('st'); if (b) { b.textContent = '다시 시작'; b.classList.remove('warn'); b.disabled = false; }
+}
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+home();
+</script>
+</body>
+</html>
